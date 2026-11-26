@@ -187,7 +187,7 @@ importers:
     dependencies:
       '@mewhhaha/ruwuter':
         specifier: github:mewhhaha/ruwuter#main
-        version: https://codeload.github.com/mewhhaha/ruwuter/tar.gz/93e0a6bb15b94157504a46c0688bf0bd9decfe9f
+        version: https://codeload.github.com/mewhhaha/ruwuter/tar.gz/81b72fa927b37b7f8dab8d57df235e8c18c95673
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -475,8 +475,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.9':
     resolution: {integrity: sha512-3Belt6tdc8bPgAtbcmdtNJlirVoTmEb5e2gC94PnkwEW9jI6CAHUeoG85tjWP5WquqfavoMtMwiG4P926ZKKuQ==}
 
-  '@mewhhaha/ruwuter@https://codeload.github.com/mewhhaha/ruwuter/tar.gz/93e0a6bb15b94157504a46c0688bf0bd9decfe9f':
-    resolution: {gitHosted: true, integrity: sha512-3Mexf7n4rmAno0jIT+UnmaHs+zX4WP06etXxoySLMO+GUMYAfOEAHianSrg378WEK02IJ83aMYYdmajviFDBwA==, tarball: https://codeload.github.com/mewhhaha/ruwuter/tar.gz/93e0a6bb15b94157504a46c0688bf0bd9decfe9f}
+  '@mewhhaha/ruwuter@https://codeload.github.com/mewhhaha/ruwuter/tar.gz/81b72fa927b37b7f8dab8d57df235e8c18c95673':
+    resolution: {gitHosted: true, integrity: sha512-lrzwiQI6Dk98Xg1HDMok11Y0E74A/l2ETCUrVKIMUz+SaBvqR0viePogEa0Y3hCtiBAN2Gy4MqwYT7U7GR0nSQ==, tarball: https://codeload.github.com/mewhhaha/ruwuter/tar.gz/81b72fa927b37b7f8dab8d57df235e8c18c95673}
     version: 0.7.1
     hasBin: true
 
@@ -1607,7 +1607,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@mewhhaha/ruwuter@https://codeload.github.com/mewhhaha/ruwuter/tar.gz/93e0a6bb15b94157504a46c0688bf0bd9decfe9f': {}
+  '@mewhhaha/ruwuter@https://codeload.github.com/mewhhaha/ruwuter/tar.gz/81b72fa927b37b7f8dab8d57df235e8c18c95673': {}
 
   '@napi-rs/wasm-runtime@1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)':
     dependencies:

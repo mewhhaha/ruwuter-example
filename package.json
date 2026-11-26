@@ -3,9 +3,6 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "imports": {
-    "#ruwuter-vite": "@mewhhaha/ruwuter/vite"
-  },
   "scripts": {
     "dev": "cf dev",
     "build": "cf build",
