@@ -22,8 +22,9 @@ without a fade.
 
 Catalog, cart, and account sections stream through `Deferred`. The catalog search works as a normal
 GET form and uses an HTML fragment swap when its browser controller is active. Only the results
-animate during a search. Reduced-motion preferences disable both effects. Cart and account
-content is illustrative.
+animate during a search. Reduced-motion preferences disable both effects. The cart starts with sample
+products. Quantity changes and removals update its estimated totals and are saved in the current
+browser.
 
 ## Checks and deployment
 
