@@ -20,11 +20,23 @@ Product artwork moves between a product card and its detail page in both directi
 link takes you to the matching card when it is in the catalog. Top-level navigation changes pages
 without a fade.
 
-Catalog, cart, and account sections stream through `Deferred`. The catalog search works as a normal
-GET form and uses an HTML fragment swap when its browser controller is active. Only the results
-animate during a search. Reduced-motion preferences disable both effects. The cart starts with sample
-products. Quantity changes and removals update its estimated totals and are saved in the current
-browser.
+The catalog and related products arrive in the initial HTML, with fixed image frames that hold
+their size while the artwork loads. The catalog search works as a normal GET form and swaps the
+results when its browser controller is active. Cart quantity and remove
+actions also work as native forms and update the cart in place when its controller is active.
+
+## Demo sessions
+
+Opening a product, the cart, or Account creates a session cookie. The demo starts with a sample
+cart. Each session has its own SQLite-backed Durable Object for the cart, wishlist, profile,
+address, preferences, demo orders, and support requests. Orders and support requests are
+simulated. Use sample details. Account settings can reset the session's demo data.
+
+The pool has 128 reusable slots and caps the serialized payload at 12 KiB per slot, for at most
+1.5 MiB of live demo payload plus the small registry and Cloudflare storage overhead. On admission
+at capacity, the least recently used session is evicted. Its next visit starts a new demo instead
+of restoring the previous data. Cloudflare meters requests separately. The first deploy provisions
+two SQLite-backed Durable Object classes, `DemoRegistry` and `DemoSession`.
 
 ## Checks and deployment
 

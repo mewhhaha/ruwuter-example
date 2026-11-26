@@ -1,7 +1,6 @@
-import type { InferEnv } from "cf/config";
-import type cloudflareConfig from "../../cloudflare.config.ts";
+import type { DemoState } from "./demo.ts";
 
-export type StoreEnv = InferEnv<typeof cloudflareConfig.worker>;
+export type StoreEnv = { FAKE_STORE_API_URL: string; demo: DemoState };
 
 export interface Product {
   id: number;

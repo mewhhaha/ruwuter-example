@@ -1,16 +1,21 @@
 import { html, type HandlerContext } from "@mewhhaha/ruwuter";
-import { Deferred } from "@mewhhaha/ruwuter/components";
+import { DemoForm, Notice, noticeFrom, primary, secondary } from "../demo-ui.tsx";
 import { Layout } from "../document.tsx";
 import { ProductArt, ProductCards } from "../product-card.tsx";
 import { formatPrice, loadProduct, loadProducts, type StoreEnv } from "../utils/query.ts";
 
-export async function GET({ params, env, signal }: HandlerContext<StoreEnv, { id: string }>) {
+export async function GET({
+  params,
+  env,
+  request,
+  signal,
+}: HandlerContext<StoreEnv, { id: string }>) {
   const id = Number(params.id);
   const apiUrl = env.FAKE_STORE_API_URL;
-  const product =
-    /^[1-9]\d*$/.test(params.id) && Number.isSafeInteger(id)
-      ? await loadProduct(apiUrl, id, signal)
-      : undefined;
+  const validId = /^[1-9]\d*$/.test(params.id) && Number.isSafeInteger(id);
+  const [product, catalog] = validId
+    ? await Promise.all([loadProduct(apiUrl, id, signal), loadProducts(apiUrl, signal, 4)])
+    : ([undefined, []] as const);
 
   if (!product) {
     return html(
@@ -24,11 +29,15 @@ export async function GET({ params, env, signal }: HandlerContext<StoreEnv, { id
     );
   }
 
+  const related = catalog.filter((item) => item.id !== id);
+  const saved = env.demo.wishlist.some((item) => item.id === id);
+  const returnTo = `/products/${id}`;
   return html(
     <Layout title={product.title} section="/products" transition="product">
       <a href={`/products#product-card-${product.id}`} class="font-medium text-blue-700 underline">
         Back to products
       </a>
+      <Notice notice={noticeFrom(request)} />
       <article id="item-hero" class="my-8 grid items-center gap-8 md:grid-cols-2">
         <ProductArt product={product} routes={["/", "/products"]} />
         <div>
@@ -36,24 +45,27 @@ export async function GET({ params, env, signal }: HandlerContext<StoreEnv, { id
           <h1 class="mt-2 text-3xl font-bold">{product.title}</h1>
           <p class="mt-4 text-xl font-semibold">{formatPrice(product.price)}</p>
           <p class="mt-4 leading-relaxed text-slate-700">{product.description}</p>
+          <div class="mt-5 flex flex-wrap gap-2">
+            <DemoForm action="add" returnTo={returnTo} fields={{ product: id }}>
+              <button class={primary}>Add to cart</button>
+            </DemoForm>
+            <DemoForm
+              action={saved ? "unsave" : "save"}
+              returnTo={returnTo}
+              fields={{ product: id }}
+            >
+              <button class={secondary}>
+                {saved ? "Remove from wishlist" : "Save to wishlist"}
+              </button>
+            </DemoForm>
+          </div>
         </div>
       </article>
       <section aria-labelledby="related-title">
         <h2 class="mb-4 text-2xl font-bold" id="related-title">
           More products
         </h2>
-        <Deferred fallback={<p role="status">Loading more products…</p>}>
-          {async () => {
-            const related = (await loadProducts(apiUrl, signal, 4)).filter(
-              (item) => item.id !== id,
-            );
-            return related.length ? (
-              <ProductCards products={related} />
-            ) : (
-              <p>No other products available.</p>
-            );
-          }}
-        </Deferred>
+        {related.length ? <ProductCards products={related} /> : <p>No other products available.</p>}
       </section>
     </Layout>,
   );

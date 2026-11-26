@@ -195,6 +195,9 @@ importers:
       '@cloudflare/vite-plugin':
         specifier: 2.0.0-rc.5
         version: 2.0.0-rc.5(@types/node@26.6.11)(vite@8.3.8(@types/node@26.6.11)(jiti@2.7.0))(workerd@1.20261123.1)
+      '@cloudflare/workers-types':
+        specifier: 5.20261125.1
+        version: 5.20261125.1
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.3.8(@types/node@26.6.11)(jiti@2.7.0))
@@ -274,6 +277,9 @@ packages:
     engines: {node: '>=16'}
     cpu: [x64]
     os: [win32]
+
+  '@cloudflare/workers-types@5.20261125.1':
+    resolution: {integrity: sha512-FBFIY/srJZZtZjxyH56AerZ0ZDbhr6Ifa5O707q0f7YzHmzqd+2zD3vG6d8cAcSDL/heJvsP7eEAsYRLFd7jpw==}
 
   '@cspotcode/source-map-support@0.8.1':
     resolution: {integrity: sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw==}
@@ -1449,6 +1455,8 @@ snapshots:
 
   '@cloudflare/workerd-windows-64@1.20261123.1':
     optional: true
+
+  '@cloudflare/workers-types@5.20261125.1': {}
 
   '@cspotcode/source-map-support@0.8.1':
     dependencies:

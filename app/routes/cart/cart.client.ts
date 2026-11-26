@@ -1,135 +1,71 @@
-import { defineController } from "@mewhhaha/ruwuter/browser";
-import { type CartLine, maxQuantity, subtotalLabel, summarizeCart } from "../../utils/cart.ts";
-import { formatPrice } from "../../utils/query.ts";
-
-const storageKey = "modernstore.cart.quantities";
+import { defineController, swap } from "@mewhhaha/ruwuter/browser";
 
 export default defineController<{
-  props: { lines: CartLine[] };
-  refs: {
-    empty: HTMLParagraphElement;
-    subtotalLabel: HTMLElement;
-    subtotal: HTMLElement;
-    shipping: HTMLElement;
-    tax: HTMLElement;
-    total: HTMLElement;
-    browse: HTMLAnchorElement;
-    status: HTMLParagraphElement;
-  };
-}>(({ root, props, refs, signal }) => {
-  const lines = new Map(props.lines.map((line) => [line.id, { ...line }]));
-  const rows = new Map(
-    Array.from(root.querySelectorAll<HTMLElement>("[data-cart-line]"), (row) => [
-      Number(row.dataset.cartLine),
-      {
-        row,
-        quantity: row.querySelector<HTMLElement>("[data-cart-quantity]")!,
-        decrease: row.querySelector<HTMLButtonElement>('[data-cart-action="decrease"]')!,
-        increase: row.querySelector<HTMLButtonElement>('[data-cart-action="increase"]')!,
-        remove: row.querySelector<HTMLButtonElement>('[data-cart-action="remove"]')!,
-      },
-    ]),
-  );
-
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "null");
-    if (saved && typeof saved === "object") {
-      for (const line of lines.values()) {
-        const quantity = (saved as Record<string, unknown>)[line.id];
-        if (
-          typeof quantity === "number" &&
-          Number.isInteger(quantity) &&
-          quantity >= 0 &&
-          quantity <= maxQuantity
-        ) {
-          line.quantity = quantity;
-        }
-      }
-    }
-  } catch {
-    // The cart still works in this page when browser storage is unavailable.
-  }
-
-  function renderSummary() {
-    const summary = summarizeCart([...lines.values()]);
-    refs.empty.hidden = summary.quantity > 0;
-    refs.subtotalLabel.textContent = subtotalLabel(summary.quantity);
-    refs.subtotal.textContent = formatPrice(summary.subtotal / 100);
-    refs.shipping.textContent = formatPrice(summary.shipping / 100);
-    refs.tax.textContent = formatPrice(summary.tax / 100);
-    refs.total.textContent = formatPrice(summary.total / 100);
-  }
-
-  function renderLine(line: CartLine) {
-    const view = rows.get(line.id)!;
-    view.row.hidden = line.quantity === 0;
-    view.quantity.textContent = String(line.quantity);
-    view.decrease.setAttribute("aria-disabled", String(line.quantity <= 1));
-    view.increase.setAttribute("aria-disabled", String(line.quantity >= maxQuantity));
-  }
-
+  refs: { contents: HTMLDivElement; status: HTMLParagraphElement };
+}>(({ root, refs, signal }) => {
+  let pending = false;
   root.addEventListener(
-    "click",
-    (event) => {
-      if (!(event.target instanceof Element)) return;
-      const button = event.target.closest<HTMLButtonElement>("button[data-cart-action]");
-      const row = button?.closest<HTMLElement>("[data-cart-line]");
-      const line = lines.get(Number(row?.dataset.cartLine));
+    "submit",
+    async (event) => {
+      const form = event.target;
+      const button = (event as SubmitEvent).submitter;
       if (
-        !button ||
-        !row ||
-        !line ||
-        line.quantity === 0 ||
-        button.getAttribute("aria-disabled") === "true"
+        !(form instanceof HTMLFormElement) ||
+        !form.hasAttribute("data-cart-form") ||
+        !(button instanceof HTMLButtonElement)
       )
         return;
+      event.preventDefault();
+      if (pending) return;
 
-      switch (button.dataset.cartAction) {
-        case "increase":
-          line.quantity += 1;
-          break;
-        case "decrease":
-          line.quantity -= 1;
-          break;
-        case "remove":
-          line.quantity = 0;
-          break;
-        default:
-          return;
-      }
-      const restoreFocus = line.quantity === 0 && document.activeElement === button;
-      renderLine(line);
-      renderSummary();
-      refs.status.textContent =
-        line.quantity === 0
-          ? `${row.dataset.cartTitle} removed from your cart.`
-          : `${row.dataset.cartTitle} quantity: ${line.quantity}.`;
-
-      if (restoreFocus) {
-        const visible = [...rows.values()].filter((view) => !view.row.hidden);
-        const following = visible.find((view) =>
-          Boolean(button.compareDocumentPosition(view.row) & Node.DOCUMENT_POSITION_FOLLOWING),
-        );
-        (following?.remove ?? visible.at(-1)?.remove ?? refs.browse).focus();
-      }
+      pending = true;
+      refs.status.classList.add("sr-only");
+      refs.status.textContent = "";
+      refs.contents.setAttribute("aria-busy", "true");
       try {
-        localStorage.setItem(
-          storageKey,
-          JSON.stringify(
-            Object.fromEntries([...lines.values()].map(({ id, quantity }) => [id, quantity])),
-          ),
-        );
+        const body = new URLSearchParams();
+        for (const [name, value] of new FormData(form, button)) body.set(name, String(value));
+        const response = await fetch(form.getAttribute("action") ?? "/demo", {
+          method: "POST",
+          body,
+          headers: { "FX-Request": "true" },
+          signal,
+        });
+        if (response.redirected) {
+          window.location.replace(response.url);
+          return;
+        }
+        const restoreFocus = document.activeElement === button;
+        const forms = () => [...refs.contents.querySelectorAll("[data-cart-form]")];
+        const index = forms().indexOf(form);
+        await swap(response, { target: refs.contents, init: { signal } });
+        refs.status.textContent =
+          refs.contents.querySelector("[data-cart-message]")?.textContent ?? "";
+        if (restoreFocus) {
+          const same = document.getElementById(button.id);
+          const remaining = forms();
+          const next = remaining[Math.min(index, remaining.length - 1)];
+          const replacement =
+            same instanceof HTMLButtonElement && !same.disabled
+              ? same
+              : next?.querySelector<HTMLElement>(
+                  same
+                    ? 'button[value="increase"]:enabled, button[value="decrease"]:enabled'
+                    : 'button[value="remove"]',
+                );
+          (replacement ?? refs.contents.querySelector<HTMLElement>("#cart-browse"))?.focus();
+        }
       } catch {
-        // Keep the current cart usable if saving fails.
+        if (!signal.aborted) {
+          refs.status.classList.remove("sr-only");
+          refs.status.textContent =
+            "Couldn't update your cart. Try again or reload to see the latest cart.";
+        }
+      } finally {
+        pending = false;
+        refs.contents.removeAttribute("aria-busy");
       }
     },
     { signal },
   );
-
-  for (const line of lines.values()) {
-    renderLine(line);
-    const { decrease, increase, remove } = rows.get(line.id)!;
-    decrease.disabled = increase.disabled = remove.disabled = false;
-  }
-  renderSummary();
 });

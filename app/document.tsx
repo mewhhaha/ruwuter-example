@@ -39,7 +39,6 @@ export function Layout({
               rel="expect"
               blocking="render"
               href={isCatalog ? "#product-results" : "#item-hero"}
-              id={isCatalog ? "expect-product-results" : undefined}
               media="(prefers-reduced-motion: no-preference)"
             />
             <script async blocking="render" src={productTransitionsUrl}></script>
