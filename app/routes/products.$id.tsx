@@ -1,5 +1,5 @@
 import { html, type HandlerContext } from "@mewhhaha/ruwuter";
-import { DemoForm, Notice, noticeFrom, secondary } from "../demo-ui.tsx";
+import { Notice, noticeFrom, secondary } from "../demo-ui.tsx";
 import { Layout } from "../document.tsx";
 import { ProductArt, ProductCards } from "../product-card.tsx";
 import { ShoppingCart } from "../shopping-cart.tsx";
@@ -53,15 +53,28 @@ export async function GET({
               returnTo={returnTo}
               class="min-w-40"
             />
-            <DemoForm
-              action={saved ? "unsave" : "save"}
-              returnTo={returnTo}
-              fields={{ product: id }}
+            <form
+              action="/demo"
+              method="post"
+              data-shop-wishlist={id}
+              data-shop-title={product.title}
             >
-              <button class={secondary}>
-                {saved ? "Remove from wishlist" : "Save to wishlist"}
+              <input type="hidden" name="product" value={String(id)} />
+              <input type="hidden" name="returnTo" value={returnTo} />
+              <button
+                type="submit"
+                name="action"
+                value={saved ? "unsave" : "save"}
+                aria-label={`Wishlist: ${product.title}`}
+                aria-pressed={saved ? "true" : "false"}
+                class={`${secondary} flex h-11 w-36 items-center justify-center gap-2 aria-pressed:border-blue-300 aria-pressed:bg-blue-50 aria-pressed:text-blue-800`}
+              >
+                <span aria-hidden="true" data-wishlist-icon class="w-5 text-center text-lg">
+                  {saved ? "♥" : "♡"}
+                </span>
+                Wishlist
               </button>
-            </DemoForm>
+            </form>
           </div>
         </div>
       </article>

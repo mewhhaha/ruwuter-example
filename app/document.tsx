@@ -3,11 +3,10 @@ import { controller } from "@mewhhaha/ruwuter/browser";
 import clientRuntime from "@mewhhaha/ruwuter/client.js?url&no-inline";
 import { ViewTransitions } from "@mewhhaha/ruwuter/components";
 import vtRuntime from "@mewhhaha/ruwuter/vt.js?url&no-inline";
-import clsx from "clsx";
 import iconUrl from "./assets/favicon.ico?url";
 import productTransitionsUrl from "./assets/product-transitions.js?url&no-inline";
 import stylesUrl from "./assets/tailwind.css?url&no-inline";
-import { shopping } from "./controllers.ts";
+import { shopping, storefront } from "./controllers.ts";
 
 const links = [
   { href: "/products", label: "Products" },
@@ -26,6 +25,7 @@ export function Layout({
   transition?: "catalog" | "product";
   children: JSX.HtmlNode;
 }) {
+  const navigation = controller(storefront);
   const cartControls = section === "/cart" ? undefined : controller(shopping);
   const isCatalog = transition === "catalog";
   return (
@@ -50,7 +50,10 @@ export function Layout({
         )}
         <link rel="stylesheet" href={stylesUrl} />
       </head>
-      <body class="flex min-h-screen flex-col bg-linear-to-br from-slate-50 to-slate-100 text-slate-900">
+      <body
+        {...navigation.root()}
+        class="flex min-h-screen flex-col bg-linear-to-br from-slate-50 to-slate-100 text-slate-900"
+      >
         <header class="border-b border-slate-200 bg-white">
           <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
             <a href="/" class="text-xl font-bold text-blue-700">
@@ -60,11 +63,9 @@ export function Layout({
               {links.map(({ href, label }) => (
                 <a
                   href={href}
+                  data-storefront-link={href}
                   aria-current={section === href ? "page" : undefined}
-                  class={clsx(
-                    "font-medium hover:text-blue-700",
-                    section === href && "text-blue-700",
-                  )}
+                  class="font-medium hover:text-blue-700 aria-[current=page]:text-blue-700"
                 >
                   {label}
                 </a>
@@ -74,6 +75,9 @@ export function Layout({
         </header>
         <main
           {...cartControls?.root()}
+          id="storefront-main"
+          data-storefront-section={section}
+          tabindex={-1}
           class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8"
         >
           {children}
@@ -95,6 +99,12 @@ export function Layout({
             Browse products
           </a>
         </footer>
+        <p
+          ref={navigation.refs.error}
+          role="alert"
+          hidden
+          class="fixed inset-x-4 bottom-4 z-20 mx-auto max-w-md rounded-lg bg-red-950 p-3 text-white shadow-lg"
+        ></p>
         <script type="module" async src={clientRuntime}></script>
       </body>
     </html>

@@ -10,3 +10,6 @@ export const filter = filterHref as unknown as import("@mewhhaha/ruwuter/browser
 import shoppingHref from "./routes/products/shopping.client.ts?ruwuter-controller-url";
 type __shoppingControllerCheck = __RuwuterAssert<import("@mewhhaha/ruwuter/browser").IsControllerModule<typeof import("./routes/products/shopping.client.ts")>>;
 export const shopping = shoppingHref as unknown as import("@mewhhaha/ruwuter/browser").ControllerHrefOf<typeof import("./routes/products/shopping.client.ts")>;
+import storefrontHref from "./routes/products/storefront.client.ts?ruwuter-controller-url";
+type __storefrontControllerCheck = __RuwuterAssert<import("@mewhhaha/ruwuter/browser").IsControllerModule<typeof import("./routes/products/storefront.client.ts")>>;
+export const storefront = storefrontHref as unknown as import("@mewhhaha/ruwuter/browser").ControllerHrefOf<typeof import("./routes/products/storefront.client.ts")>;

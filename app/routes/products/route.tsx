@@ -51,6 +51,7 @@ export async function GET({ env, request, signal }: HandlerContext<StoreEnv>) {
           action="/products"
           method="get"
           ref={filters.refs.form}
+          data-catalog-search=""
         >
           <label for="catalog-query" class="font-medium">
             Search products

@@ -1,5 +1,5 @@
 import type { DurableObjectNamespace } from "@cloudflare/workers-types/index.ts";
-import type { CartUpdate } from "../app/utils/cart.ts";
+import type { ShoppingUpdate } from "../app/utils/cart.ts";
 import {
   type DemoAction,
   type DemoNotice,
@@ -103,9 +103,10 @@ function target(raw: string | null, origin: string) {
   return url;
 }
 
-export function cartSnapshot(state?: DemoState, notice?: DemoNotice, status = 200) {
-  const response: CartUpdate = {
+export function shoppingSnapshot(state?: DemoState, notice?: DemoNotice, status = 200) {
+  const response: ShoppingUpdate = {
     quantities: state && Object.fromEntries(state.cart.map(({ id, quantity }) => [id, quantity])),
+    wishlist: state?.wishlist.map(({ id }) => id),
     message: notice && notices[notice],
     ok: status < 400,
   };
@@ -191,7 +192,7 @@ export async function demoRequest(
     if (json) {
       const status =
         notice === "expired" || notice === "limit" ? 409 : notice === "invalid" ? 422 : 200;
-      return sessionResponse(cartSnapshot(state, notice, status), url, token);
+      return sessionResponse(shoppingSnapshot(state, notice, status), url, token);
     }
     destination.searchParams.set("notice", notice);
     return sessionResponse(Response.redirect(destination, 303), url, token);

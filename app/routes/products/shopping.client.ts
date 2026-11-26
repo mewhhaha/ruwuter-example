@@ -1,25 +1,38 @@
 import { defineController } from "@mewhhaha/ruwuter/browser";
-import { type CartUpdate, maxQuantity } from "../../utils/cart.ts";
+import { type ShoppingUpdate, maxQuantity } from "../../utils/cart.ts";
 
 export default defineController<{
   refs: { status: HTMLParagraphElement; error: HTMLParagraphElement };
 }>(({ root, refs, signal }) => {
-  let quantities: CartUpdate["quantities"];
+  let snapshot: ShoppingUpdate | undefined;
   let queue = Promise.resolve();
-  const selector = "form[data-shop-product]";
+  const cartForm = "form[data-shop-product]";
+  const wishlistForm = "form[data-shop-wishlist]";
+  const selector = `${cartForm}, ${wishlistForm}`;
 
   function render() {
-    if (!quantities) return;
-    for (const form of root.querySelectorAll<HTMLFormElement>(selector)) {
-      const quantity = quantities[Number(form.dataset.shopProduct)] ?? 0;
-      const add = form.querySelector<HTMLButtonElement>('button[value="add"]')!;
-      const box = form.querySelector<HTMLElement>("[data-shop-quantity]")!;
-      const count = form.querySelector("[data-shop-count]")!;
-      const plus = form.querySelector<HTMLButtonElement>('button[value="increase"]')!;
-      add.hidden = quantity > 0;
-      box.hidden = quantity === 0;
-      plus.disabled = quantity >= maxQuantity;
-      if (count.textContent !== String(quantity)) count.textContent = String(quantity);
+    if (snapshot?.quantities) {
+      for (const form of root.querySelectorAll<HTMLFormElement>(cartForm)) {
+        const quantity = snapshot.quantities[Number(form.dataset.shopProduct)] ?? 0;
+        const add = form.querySelector<HTMLButtonElement>('button[value="add"]')!;
+        const box = form.querySelector<HTMLElement>("[data-shop-quantity]")!;
+        const count = form.querySelector("[data-shop-count]")!;
+        const plus = form.querySelector<HTMLButtonElement>('button[value="increase"]')!;
+        add.hidden = quantity > 0;
+        box.hidden = quantity === 0;
+        plus.disabled = quantity >= maxQuantity;
+        if (count.textContent !== String(quantity)) count.textContent = String(quantity);
+      }
+    }
+    if (snapshot?.wishlist) {
+      for (const form of root.querySelectorAll<HTMLFormElement>(wishlistForm)) {
+        const saved = snapshot.wishlist.includes(Number(form.dataset.shopWishlist));
+        const button = form.querySelector<HTMLButtonElement>("button")!;
+        const icon = button.querySelector("[data-wishlist-icon]")!;
+        button.value = saved ? "unsave" : "save";
+        button.setAttribute("aria-pressed", String(saved));
+        icon.textContent = saved ? "♥" : "♡";
+      }
     }
   }
 
@@ -57,7 +70,8 @@ export default defineController<{
       event.preventDefault();
       const data = new URLSearchParams();
       for (const [name, value] of new FormData(form, button)) data.set(name, String(value));
-      const productId = Number(form.dataset.shopProduct);
+      const wishlist = form.hasAttribute("data-shop-wishlist");
+      const productId = Number(form.dataset.shopProduct ?? form.dataset.shopWishlist);
       const title = form.dataset.shopTitle;
       queue = queue.then(async () => {
         if (signal.aborted) return;
@@ -70,28 +84,34 @@ export default defineController<{
             headers: { Accept: "application/json" },
             signal,
           });
-          const result: CartUpdate = await response.json();
+          const result: ShoppingUpdate = await response.json();
           if (signal.aborted) return;
           const hadFocus = document.activeElement === button;
           if (result.quantities) {
-            quantities = result.quantities;
+            snapshot = result;
             render();
           }
           if (!result.ok) {
             showError(result.message ?? "Couldn’t update the cart. Try again.");
             return;
           }
-          const quantity = quantities?.[productId] ?? 0;
-          refs.status.textContent = quantity
-            ? `${title}: ${quantity} in cart.`
-            : `${title} removed from cart.`;
-          const active = quantity
-            ? (form.querySelector<HTMLButtonElement>('button[value="increase"]:enabled') ??
-              form.querySelector<HTMLButtonElement>('button[value="decrease"]'))
-            : form.querySelector<HTMLButtonElement>('button[value="add"]');
+          const quantity = snapshot?.quantities?.[productId] ?? 0;
+          const saved = snapshot?.wishlist?.includes(productId);
+          refs.status.textContent = wishlist
+            ? `${title} ${saved ? "saved to" : "removed from"} your wishlist.`
+            : quantity
+              ? `${title}: ${quantity} in cart.`
+              : `${title} removed from cart.`;
+          const active = wishlist
+            ? button
+            : quantity
+              ? (form.querySelector<HTMLButtonElement>('button[value="increase"]:enabled') ??
+                form.querySelector<HTMLButtonElement>('button[value="decrease"]'))
+              : form.querySelector<HTMLButtonElement>('button[value="add"]');
           if (hadFocus && (!button.getClientRects().length || button.disabled)) active?.focus();
           if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            const feedback = quantity ? form.querySelector("[data-shop-quantity]") : active;
+            const feedback =
+              !wishlist && quantity ? form.querySelector("[data-shop-quantity]") : active;
             feedback?.animate?.(
               [
                 { transform: "scale(0.97)", boxShadow: "0 0 0 3px rgb(16 185 129 / 35%)" },
@@ -122,9 +142,9 @@ export default defineController<{
             signal,
           });
           if (!response.ok) return;
-          const result: CartUpdate = await response.json();
+          const result: ShoppingUpdate = await response.json();
           if (!signal.aborted && result.quantities) {
-            quantities = result.quantities;
+            snapshot = result;
             render();
           }
         } catch {

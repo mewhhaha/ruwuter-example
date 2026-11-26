@@ -20,12 +20,16 @@ Product artwork moves between a product card and its detail page in both directi
 link takes you to the matching card when it is in the catalog. Top-level navigation changes pages
 without a fade.
 
+Browsers with the Navigation API keep the storefront shell in place and update the main content
+as visitors follow links or submit demo forms. Back and Forward restore the active page and scroll
+position. Links and forms also work as native navigations.
+
 The catalog and related products arrive in the initial HTML, with fixed image frames that hold
 their size while the artwork loads. The catalog search works as a normal GET form and swaps the
 results when its browser controller is active. Searches update the URL, and browser Back and
 Forward restore the query and results. Product cards and detail pages show the current cart
 quantity. Their controls and the cart page work as native forms and update in place when their
-controllers are active.
+controllers are active. The product detail wishlist button toggles in place.
 
 ## Demo sessions
 

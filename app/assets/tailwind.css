@@ -9,6 +9,10 @@ html *:focus-visible {
   outline-offset: 4px;
 }
 
+#storefront-main:focus {
+  outline: none;
+}
+
 ::view-transition-group(.product-art) {
   animation-duration: 280ms;
   animation-timing-function: cubic-bezier(0.2, 0.75, 0.25, 1);
