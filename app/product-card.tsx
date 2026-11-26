@@ -1,5 +1,5 @@
 import { vt } from "@mewhhaha/ruwuter/components";
-import { DemoForm, primary } from "./demo-ui.tsx";
+import { ShoppingCart } from "./shopping-cart.tsx";
 import { formatPrice, type Product } from "./utils/query.ts";
 
 export function ProductArt({ product, routes }: { product: Product; routes?: string | string[] }) {
@@ -28,9 +28,13 @@ export function ProductArt({ product, routes }: { product: Product; routes?: str
 export function ProductCards({
   products,
   sharedArt = false,
+  cart,
+  returnTo,
 }: {
   products: Product[];
   sharedArt?: boolean;
+  cart: readonly { id: number; quantity: number }[];
+  returnTo: string;
 }) {
   return (
     <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -49,20 +53,12 @@ export function ProductCards({
                 <p class="mt-2 font-medium">{formatPrice(product.price)}</p>
               </div>
             </a>
-            <DemoForm
-              action="add"
-              returnTo="/cart"
-              fields={{ product: product.id }}
+            <ShoppingCart
+              product={product}
+              quantity={cart.find((line) => line.id === product.id)?.quantity ?? 0}
+              returnTo={sharedArt ? `${returnTo}#product-card-${product.id}` : returnTo}
               class="mt-auto px-5 pb-5"
-            >
-              <button
-                type="submit"
-                class={`${primary} w-full`}
-                aria-label={`Add to cart: ${product.title}`}
-              >
-                Add to cart
-              </button>
-            </DemoForm>
+            />
           </li>
         );
       })}

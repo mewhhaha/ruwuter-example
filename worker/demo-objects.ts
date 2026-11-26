@@ -1,7 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import {
   type DemoAction,
-  type DemoLine,
   type DemoState,
   emptyDemo,
   sessionBytes,
@@ -59,7 +58,7 @@ export class DemoRegistry extends DurableObject {
 }
 
 export class DemoSession extends DurableObject {
-  access(generation: number, seed: DemoLine[], action?: DemoAction) {
+  access(generation: number, action?: DemoAction) {
     const { sql } = this.ctx.storage;
     return this.ctx.storage.transactionSync(() => {
       sql.exec(
@@ -72,11 +71,8 @@ export class DemoSession extends DurableObject {
         .toArray()[0];
       if (current && current.generation > generation) return null;
       // Reusing a slot replaces its data. Requests from older leases cannot overwrite it.
-      let existing = current?.generation === generation ? current.data : undefined;
-      if (existing === undefined) {
-        const sample = JSON.stringify(emptyDemo(seed));
-        existing = fitsSession(sample) ? sample : JSON.stringify(emptyDemo());
-      }
+      const existing =
+        current?.generation === generation ? current.data : JSON.stringify(emptyDemo());
       const state = JSON.parse(existing) as DemoState;
       if (!action && current?.generation === generation) return { state, notice: undefined };
       const [next, notice] = action ? updateDemo(state, action) : ([state, undefined] as const);

@@ -23,13 +23,14 @@ without a fade.
 The catalog and related products arrive in the initial HTML, with fixed image frames that hold
 their size while the artwork loads. The catalog search works as a normal GET form and swaps the
 results when its browser controller is active. Searches update the URL, and browser Back and
-Forward restore the query and results. Cart quantity and remove actions also work as native forms
-and update the cart in place when its controller is active.
+Forward restore the query and results. Product cards and detail pages show the current cart
+quantity. Their controls and the cart page work as native forms and update in place when their
+controllers are active.
 
 ## Demo sessions
 
-Opening a product, the cart, or Account creates a session cookie. The demo starts with a sample
-cart. Each session has its own SQLite-backed Durable Object for the cart, wishlist, profile,
+The first saved change creates a session cookie. New carts start empty. Each session has its own
+SQLite-backed Durable Object for the cart, wishlist, profile,
 address, preferences, demo orders, and support requests. Orders and support requests are
 simulated. Use sample details. Account settings can reset the session's demo data.
 

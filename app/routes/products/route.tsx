@@ -1,12 +1,14 @@
 import { html, type HandlerContext } from "@mewhhaha/ruwuter";
 import { controller } from "@mewhhaha/ruwuter/browser";
 import { filter } from "../../controllers.ts";
+import { Notice, noticeFrom } from "../../demo-ui.tsx";
 import { Layout } from "../../document.tsx";
 import { ProductCards } from "../../product-card.tsx";
 import { loadProducts, type StoreEnv } from "../../utils/query.ts";
 
 export async function GET({ env, request, signal }: HandlerContext<StoreEnv>) {
-  const query = (new URL(request.url).searchParams.get("q") ?? "").trim().slice(0, 100);
+  const url = new URL(request.url);
+  const query = (url.searchParams.get("q") ?? "").trim().slice(0, 100);
   const headers = { Vary: "FX-Request" };
   const filters = controller(filter);
   const products = await loadProducts(env.FAKE_STORE_API_URL, signal);
@@ -23,7 +25,12 @@ export async function GET({ env, request, signal }: HandlerContext<StoreEnv>) {
       aria-live="polite"
     >
       {matching.length ? (
-        <ProductCards products={matching} sharedArt />
+        <ProductCards
+          products={matching}
+          sharedArt
+          cart={env.demo.cart}
+          returnTo={url.pathname + url.search}
+        />
       ) : (
         <p>No products matched your search.</p>
       )}
@@ -37,6 +44,7 @@ export async function GET({ env, request, signal }: HandlerContext<StoreEnv>) {
   return html(
     <Layout title="Products" section="/products" transition="catalog">
       <h1 class="text-3xl font-bold">Featured Products</h1>
+      <Notice notice={noticeFrom(request)} />
       <div class="mt-8" {...filters.root()}>
         <form
           class="mb-6 flex flex-wrap items-center gap-3"

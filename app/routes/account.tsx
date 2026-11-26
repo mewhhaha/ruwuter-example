@@ -1,6 +1,7 @@
 import { html, type HandlerContext, type JSX } from "@mewhhaha/ruwuter";
 import { DemoForm, fieldClass, Notice, noticeFrom, primary, secondary } from "../demo-ui.tsx";
 import { Layout } from "../document.tsx";
+import { ShoppingCart } from "../shopping-cart.tsx";
 import { formatPrice, type StoreEnv } from "../utils/query.ts";
 
 const sections = [
@@ -171,9 +172,12 @@ export function GET({ env: { demo }, request }: HandlerContext<StoreEnv>) {
                       {item.title}
                     </a>
                     <div class="flex flex-wrap gap-2">
-                      <DemoForm action="add" returnTo="/cart" fields={{ product: item.id }}>
-                        <button class={primary}>Add to cart</button>
-                      </DemoForm>
+                      <ShoppingCart
+                        product={item}
+                        quantity={demo.cart.find((line) => line.id === item.id)?.quantity ?? 0}
+                        returnTo="/account#wishlist"
+                        class="min-w-40"
+                      />
                       <DemoForm
                         action="unsave"
                         returnTo="/account#wishlist"
@@ -207,7 +211,7 @@ export function GET({ env: { demo }, request }: HandlerContext<StoreEnv>) {
             <details class="mt-4 border-t border-slate-200 pt-4">
               <summary class="cursor-pointer font-medium text-slate-700">Reset this demo</summary>
               <p class="my-2 text-sm text-slate-600">
-                Clear your changes and restore the sample cart.
+                Clear your cart, orders, and other demo changes.
               </p>
               <DemoForm action="reset" returnTo="/account#settings">
                 <button class={secondary}>Reset demo data</button>

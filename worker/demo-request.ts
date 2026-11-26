@@ -1,11 +1,14 @@
 import type { DurableObjectNamespace } from "@cloudflare/workers-types/index.ts";
+import type { CartUpdate } from "../app/utils/cart.ts";
 import {
   type DemoAction,
   type DemoNotice,
   type DemoState,
   demoProduct,
+  emptyDemo,
+  notices,
 } from "../app/utils/demo.ts";
-import { loadProduct, loadProducts } from "../app/utils/query.ts";
+import { loadProduct } from "../app/utils/query.ts";
 import type { DemoRegistry, DemoSession } from "./demo-objects.ts";
 
 export type DemoBindings = {
@@ -19,7 +22,13 @@ const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const productPath = /^\/products\/[1-9]\d*$/;
 
 export function demoPage(path: string) {
-  return path === "/cart" || path === "/account" || productPath.test(path);
+  return (
+    path === "/" ||
+    path === "/products" ||
+    path === "/cart" ||
+    path === "/account" ||
+    productPath.test(path)
+  );
 }
 
 function cookieName(url: URL) {
@@ -37,13 +46,13 @@ function cookieToken(request: Request, url: URL) {
   return token && uuid.test(token) ? token : undefined;
 }
 
-function sessionResponse(response: Response, url: URL, token?: string) {
+function sessionResponse(response: Response, url: URL, token?: string | null) {
   const headers = new Headers(response.headers);
   headers.set("Cache-Control", "private, no-store");
-  if (token) {
+  if (token !== undefined) {
     headers.append(
       "Set-Cookie",
-      `${cookieName(url)}=${token}; Path=/; HttpOnly; SameSite=Lax${url.protocol === "https:" ? "; Secure" : ""}`,
+      `${cookieName(url)}=${token ?? ""}; Path=/; HttpOnly; SameSite=Lax${url.protocol === "https:" ? "; Secure" : ""}${token === null ? "; Max-Age=0" : ""}`,
     );
   }
   return new Response(response.body, {
@@ -79,25 +88,28 @@ async function readForm(request: Request) {
 }
 
 function target(raw: string | null, origin: string) {
-  const url = new URL("/cart", origin);
-  if (!raw) return url;
-  const [path, anchor] = raw.split("#");
-  if (path === "/cart" || path === "/account" || productPath.test(path)) {
-    url.pathname = path;
-    if (
-      path === "/account" &&
-      /^(profile|orders|addresses|wishlist|settings|support)$/.test(anchor ?? "")
-    ) {
-      url.hash = anchor;
-    }
-  }
+  const url = raw?.startsWith("/") ? URL.parse(raw, origin) : null;
+  if (!url || url.origin !== origin || !demoPage(url.pathname)) return new URL("/cart", origin);
+
+  const catalog = url.pathname === "/" || url.pathname === "/products";
+  if (
+    !(catalog && /^#product-card-[1-9]\d*$/.test(url.hash)) &&
+    !(
+      url.pathname === "/account" &&
+      /^#(profile|orders|addresses|wishlist|settings|support)$/.test(url.hash)
+    )
+  )
+    url.hash = "";
   return url;
 }
 
-function seed(env: DemoBindings, signal: AbortSignal) {
-  return loadProducts(env.FAKE_STORE_API_URL, signal, 3).then((products) =>
-    products.map((product, index) => ({ ...demoProduct(product), quantity: index + 1 })),
-  );
+export function cartSnapshot(state?: DemoState, notice?: DemoNotice, status = 200) {
+  const response: CartUpdate = {
+    quantities: state && Object.fromEntries(state.cart.map(({ id, quantity }) => [id, quantity])),
+    message: notice && notices[notice],
+    ok: status < 400,
+  };
+  return Response.json(response, { status });
 }
 
 async function parseAction(
@@ -156,7 +168,7 @@ async function parseAction(
         : null;
     }
     case "reset":
-      return { type, lines: await seed(env, signal) };
+      return { type };
     default:
       return null;
   }
@@ -169,43 +181,56 @@ export async function demoRequest(
 ) {
   const url = new URL(request.url);
   const post = request.method === "POST";
-  const redirect = (destination: URL, notice: DemoNotice, token?: string) => {
+  const json = post && request.headers.get("Accept") === "application/json";
+  const respond = (
+    destination: URL,
+    notice: DemoNotice,
+    token?: string | null,
+    state?: DemoState,
+  ) => {
+    if (json) {
+      const status =
+        notice === "expired" || notice === "limit" ? 409 : notice === "invalid" ? 422 : 200;
+      return sessionResponse(cartSnapshot(state, notice, status), url, token);
+    }
     destination.searchParams.set("notice", notice);
     return sessionResponse(Response.redirect(destination, 303), url, token);
   };
+
   const form =
     post && request.headers.get("Origin") === url.origin ? await readForm(request) : null;
   if (post && !form) return new Response("Invalid demo request.", { status: 400 });
 
   const destination = target(form?.get("returnTo") ?? null, url.origin);
   const action = form && (await parseAction(form, env, request.signal));
-  if (post && !action) return redirect(destination, "invalid");
+  if (post && !action) return respond(destination, "invalid");
 
   const token = cookieToken(request, url);
+  if (!post && !token) return sessionResponse(await render(emptyDemo()), url);
   const registry = env.DEMO_REGISTRY.getByName("sessions");
-  const claim = await registry.claim(token, !post || !token);
-  if (!claim) return redirect(destination, "expired");
+  const claim = await registry.claim(token, post && !token);
+  if (!claim) {
+    return post
+      ? respond(destination, "expired", null, emptyDemo())
+      : sessionResponse(await render(emptyDemo()), url, null);
+  }
+
   const { lease, fresh } = claim;
   const session = env.DEMO_SESSIONS.getByName(`slot-${lease.slot}`);
-  const initial = fresh ? await seed(env, request.signal) : [];
-  const result = await session.access(lease.generation, initial, action || undefined);
+  const result = await session.access(lease.generation, action || undefined);
   if (!result) {
-    if (post) return redirect(destination, "expired");
-    return sessionResponse(
-      new Response("The demo is busy. Try again in a moment.", {
-        status: 503,
-        headers: { "Retry-After": "1" },
-      }),
-      url,
-    );
+    return post
+      ? respond(destination, "expired", null, emptyDemo())
+      : sessionResponse(await render(emptyDemo()), url, null);
   }
+
   const newToken = fresh ? lease.token : undefined;
   if (post) {
     const notice = result.notice ?? "updated";
-    if (destination.pathname === "/cart" && request.headers.get("FX-Request") === "true") {
+    if (!json && destination.pathname === "/cart" && request.headers.get("FX-Request") === "true") {
       return sessionResponse(await render(result.state, notice), url, newToken);
     }
-    return redirect(destination, notice, newToken);
+    return respond(destination, notice, newToken, result.state);
   }
   return sessionResponse(await render(result.state), url, newToken);
 }

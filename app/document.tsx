@@ -1,4 +1,5 @@
 import type { JSX } from "@mewhhaha/ruwuter";
+import { controller } from "@mewhhaha/ruwuter/browser";
 import clientRuntime from "@mewhhaha/ruwuter/client.js?url&no-inline";
 import { ViewTransitions } from "@mewhhaha/ruwuter/components";
 import vtRuntime from "@mewhhaha/ruwuter/vt.js?url&no-inline";
@@ -6,6 +7,7 @@ import clsx from "clsx";
 import iconUrl from "./assets/favicon.ico?url";
 import productTransitionsUrl from "./assets/product-transitions.js?url&no-inline";
 import stylesUrl from "./assets/tailwind.css?url&no-inline";
+import { shopping } from "./controllers.ts";
 
 const links = [
   { href: "/products", label: "Products" },
@@ -24,6 +26,7 @@ export function Layout({
   transition?: "catalog" | "product";
   children: JSX.HtmlNode;
 }) {
+  const cartControls = section === "/cart" ? undefined : controller(shopping);
   const isCatalog = transition === "catalog";
   return (
     <html lang="en">
@@ -69,7 +72,23 @@ export function Layout({
             </nav>
           </div>
         </header>
-        <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">{children}</main>
+        <main
+          {...cartControls?.root()}
+          class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8"
+        >
+          {children}
+          {cartControls && (
+            <>
+              <p ref={cartControls.refs.status} role="status" class="sr-only"></p>
+              <p
+                ref={cartControls.refs.error}
+                role="alert"
+                hidden
+                class="fixed inset-x-4 bottom-4 z-20 mx-auto max-w-md rounded-lg bg-red-950 p-3 text-white shadow-lg"
+              ></p>
+            </>
+          )}
+        </main>
         <footer class="mt-12 border-t border-slate-200 px-4 py-8 text-center text-sm text-slate-600">
           ModernStore ·{" "}
           <a class="underline" href="/products">

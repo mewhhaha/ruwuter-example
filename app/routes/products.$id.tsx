@@ -1,7 +1,8 @@
 import { html, type HandlerContext } from "@mewhhaha/ruwuter";
-import { DemoForm, Notice, noticeFrom, primary, secondary } from "../demo-ui.tsx";
+import { DemoForm, Notice, noticeFrom, secondary } from "../demo-ui.tsx";
 import { Layout } from "../document.tsx";
 import { ProductArt, ProductCards } from "../product-card.tsx";
+import { ShoppingCart } from "../shopping-cart.tsx";
 import { formatPrice, loadProduct, loadProducts, type StoreEnv } from "../utils/query.ts";
 
 export async function GET({
@@ -46,9 +47,12 @@ export async function GET({
           <p class="mt-4 text-xl font-semibold">{formatPrice(product.price)}</p>
           <p class="mt-4 leading-relaxed text-slate-700">{product.description}</p>
           <div class="mt-5 flex flex-wrap gap-2">
-            <DemoForm action="add" returnTo={returnTo} fields={{ product: id }}>
-              <button class={primary}>Add to cart</button>
-            </DemoForm>
+            <ShoppingCart
+              product={product}
+              quantity={env.demo.cart.find((line) => line.id === id)?.quantity ?? 0}
+              returnTo={returnTo}
+              class="min-w-40"
+            />
             <DemoForm
               action={saved ? "unsave" : "save"}
               returnTo={returnTo}
@@ -65,7 +69,11 @@ export async function GET({
         <h2 class="mb-4 text-2xl font-bold" id="related-title">
           More products
         </h2>
-        {related.length ? <ProductCards products={related} /> : <p>No other products available.</p>}
+        {related.length ? (
+          <ProductCards products={related} cart={env.demo.cart} returnTo={returnTo} />
+        ) : (
+          <p>No other products available.</p>
+        )}
       </section>
     </Layout>,
   );

@@ -30,7 +30,7 @@ export type DemoAction =
   | { type: "checkout"; id: string; date: string }
   | { type: "reorder"; id: string }
   | { type: "support"; ticket: Ticket }
-  | { type: "reset"; lines: DemoLine[] };
+  | { type: "reset" };
 
 export const notices = {
   added: "Added to your cart.",
@@ -56,12 +56,12 @@ export function demoProduct(product: Product): DemoProduct {
   };
 }
 
-export function emptyDemo(cart: DemoLine[] = []): DemoState {
+export function emptyDemo(): DemoState {
   return {
     profile: { first: "Demo", last: "Shopper", email: "shopper@example.com" },
     address: null,
     updates: false,
-    cart,
+    cart: [],
     wishlist: [],
     orders: [],
     tickets: [],
@@ -88,10 +88,15 @@ export function updateDemo(state: DemoState, action: DemoAction): [DemoState, De
     case "decrease": {
       const line = state.cart.find(({ id }) => id === action.id);
       if (!line) return [state, "invalid"];
-      line.quantity = Math.max(
-        1,
-        Math.min(maxQuantity, line.quantity + (action.type === "increase" ? 1 : -1)),
-      );
+      if (action.type === "decrease") {
+        if (--line.quantity === 0) {
+          state.cart = state.cart.filter(({ id }) => id !== action.id);
+          return [state, "removed"];
+        }
+      } else {
+        if (line.quantity >= maxQuantity) return [state, "limit"];
+        line.quantity++;
+      }
       return [state, "updated"];
     }
     case "save":
@@ -152,6 +157,6 @@ export function updateDemo(state: DemoState, action: DemoAction): [DemoState, De
       state.tickets = [action.ticket, ...state.tickets].slice(0, 3);
       return [state, "support"];
     case "reset":
-      return [emptyDemo(action.lines), "reset"];
+      return [emptyDemo(), "reset"];
   }
 }

@@ -7,3 +7,6 @@ export const cart = cartHref as unknown as import("@mewhhaha/ruwuter/browser").C
 import filterHref from "./routes/products/filter.client.ts?ruwuter-controller-url";
 type __filterControllerCheck = __RuwuterAssert<import("@mewhhaha/ruwuter/browser").IsControllerModule<typeof import("./routes/products/filter.client.ts")>>;
 export const filter = filterHref as unknown as import("@mewhhaha/ruwuter/browser").ControllerHrefOf<typeof import("./routes/products/filter.client.ts")>;
+import shoppingHref from "./routes/products/shopping.client.ts?ruwuter-controller-url";
+type __shoppingControllerCheck = __RuwuterAssert<import("@mewhhaha/ruwuter/browser").IsControllerModule<typeof import("./routes/products/shopping.client.ts")>>;
+export const shopping = shoppingHref as unknown as import("@mewhhaha/ruwuter/browser").ControllerHrefOf<typeof import("./routes/products/shopping.client.ts")>;

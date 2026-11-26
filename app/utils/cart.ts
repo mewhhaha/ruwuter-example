@@ -16,3 +16,9 @@ export function summarizeCart(lines: readonly CartLine[]) {
 
 export const subtotalLabel = (quantity: number) =>
   `Subtotal (${quantity} ${quantity === 1 ? "item" : "items"})`;
+
+export type CartUpdate = {
+  quantities?: Record<number, number>;
+  message?: string;
+  ok: boolean;
+};
