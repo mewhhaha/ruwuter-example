@@ -50,6 +50,7 @@ export async function GET({ env, request, signal }: HandlerContext<StoreEnv>) {
           <input
             id="catalog-query"
             name="q"
+            ref={filters.refs.query}
             value={query}
             maxlength={100}
             class="rounded-lg border border-slate-300 bg-white px-3 py-2"

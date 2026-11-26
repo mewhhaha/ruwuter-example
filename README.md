@@ -22,8 +22,9 @@ without a fade.
 
 The catalog and related products arrive in the initial HTML, with fixed image frames that hold
 their size while the artwork loads. The catalog search works as a normal GET form and swaps the
-results when its browser controller is active. Cart quantity and remove
-actions also work as native forms and update the cart in place when its controller is active.
+results when its browser controller is active. Searches update the URL, and browser Back and
+Forward restore the query and results. Cart quantity and remove actions also work as native forms
+and update the cart in place when its controller is active.
 
 ## Demo sessions
 
