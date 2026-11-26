@@ -49,6 +49,7 @@ export async function GET({ env, request, signal }: HandlerContext<StoreEnv>) {
           </label>
           <input
             id="catalog-query"
+            placeholder="e.g. Bag"
             name="q"
             ref={filters.refs.query}
             value={query}
