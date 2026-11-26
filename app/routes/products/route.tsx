@@ -25,7 +25,7 @@ export function GET({ env, request, signal }: HandlerContext<StoreEnv>) {
         aria-live="polite"
       >
         {matching.length ? (
-          <ProductCards products={matching} />
+          <ProductCards products={matching} sharedArt />
         ) : (
           <p>No products matched your search.</p>
         )}
@@ -40,7 +40,7 @@ export function GET({ env, request, signal }: HandlerContext<StoreEnv>) {
   const counter = controller(click, { initial: 4 });
 
   return html(
-    <Layout title="Products" section="/products">
+    <Layout title="Products" section="/products" transition="catalog">
       <h1 class="text-3xl font-bold">Featured Products</h1>
       <button
         type="button"

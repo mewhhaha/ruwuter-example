@@ -4,6 +4,7 @@ import { ViewTransitions } from "@mewhhaha/ruwuter/components";
 import vtRuntime from "@mewhhaha/ruwuter/vt.js?url&no-inline";
 import clsx from "clsx";
 import iconUrl from "./assets/favicon.ico?url";
+import productTransitionsUrl from "./assets/product-transitions.js?url&no-inline";
 import stylesUrl from "./assets/tailwind.css?url&no-inline";
 
 const links = [
@@ -15,14 +16,15 @@ const links = [
 export function Layout({
   title,
   section,
-  expect,
+  transition,
   children,
 }: {
   title: string;
   section: (typeof links)[number]["href"];
-  expect?: string;
+  transition?: "catalog" | "product";
   children: JSX.HtmlNode;
 }) {
+  const isCatalog = transition === "catalog";
   return (
     <html lang="en">
       <head>
@@ -30,9 +32,21 @@ export function Layout({
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{title} · ModernStore</title>
         <link rel="icon" href={iconUrl} />
+        {transition && (
+          <>
+            <ViewTransitions />
+            <link
+              rel="expect"
+              blocking="render"
+              href={isCatalog ? "#product-results" : "#item-hero"}
+              id={isCatalog ? "expect-product-results" : undefined}
+              media="(prefers-reduced-motion: no-preference)"
+            />
+            <script async blocking="render" src={productTransitionsUrl}></script>
+            <script type="module" async blocking="render" src={vtRuntime}></script>
+          </>
+        )}
         <link rel="stylesheet" href={stylesUrl} />
-        <ViewTransitions {...(expect ? { expect } : {})} />
-        <script type="module" blocking="render" src={vtRuntime}></script>
       </head>
       <body class="flex min-h-screen flex-col bg-linear-to-br from-slate-50 to-slate-100 text-slate-900">
         <header class="border-b border-slate-200 bg-white">

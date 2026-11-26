@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+:root {
+  view-transition-name: none;
+}
+
 html *:focus-visible {
   outline: 2px solid var(--color-blue-500);
   outline-offset: 4px;
@@ -7,10 +11,42 @@ html *:focus-visible {
 
 ::view-transition-group(.product-art) {
   animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+/* A missing card or image can leave an unmatched snapshot. Show the destination immediately. */
+::view-transition-old(.product-art):only-child {
+  display: none;
+}
+
+::view-transition-new(.product-art):only-child {
+  animation: none;
+}
+
+html:active-view-transition-type(product-filter) #product-results {
+  view-transition-name: product-results;
+}
+
+::view-transition-group(product-results) {
+  animation: none;
+}
+
+::view-transition-old(product-results) {
+  display: none;
+}
+
+::view-transition-new(product-results) {
+  animation: reveal-results 140ms ease-out;
+}
+
+@keyframes reveal-results {
+  from {
+    opacity: 0.7;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*) {
-    animation-duration: 0.01ms;
+  @view-transition {
+    navigation: none;
   }
 }

@@ -15,11 +15,14 @@ pnpm run dev
 
 The official Ruwuter Vite plugin generates `app/routes.ts` and `app/controllers.ts` from the app's
 routes and `*.client.ts` files. Routes export HTTP methods and return Fetch responses. The shared
-layout opts into native cross-document View Transitions between product cards and product detail
-pages.
+layout opts into native cross-document View Transitions for the catalog and product detail pages.
+Product artwork moves between a product card and its detail page in both directions. The return
+link takes you to the matching card when it is in the catalog. Top-level navigation changes pages
+without a fade.
 
 Catalog, cart, and account sections stream through `Deferred`. The catalog search works as a normal
-GET form and uses an HTML fragment swap when its browser controller is active. Cart and account
+GET form and uses an HTML fragment swap when its browser controller is active. Only the results
+animate during a search. Reduced-motion preferences disable both effects. Cart and account
 content is illustrative.
 
 ## Checks and deployment

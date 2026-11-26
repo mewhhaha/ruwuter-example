@@ -1,34 +1,45 @@
-import { ViewTransition } from "@mewhhaha/ruwuter/components";
+import { vt } from "@mewhhaha/ruwuter/components";
 import { formatPrice, type Product } from "./utils/query.ts";
 
-export function ProductArt({ product, routes }: { product: Product; routes: string | string[] }) {
+export function ProductArt({ product, routes }: { product: Product; routes?: string | string[] }) {
+  const transition = routes && vt(`product-${product.id}`, { for: routes, share: "product-art" });
+
   return (
-    <ViewTransition
-      name={`product-${product.id}`}
-      for={routes}
-      share="product-art"
-      class="grid aspect-4/3 place-items-center rounded-xl bg-white p-6"
-    >
+    <div class="grid aspect-4/3 place-items-center rounded-xl bg-white p-6">
       {product.image ? (
-        <img src={product.image} alt={product.title} class="max-h-56 max-w-full object-contain" />
+        <img
+          {...transition}
+          src={product.image}
+          alt={product.title}
+          class="max-h-56 max-w-full object-contain"
+        />
       ) : (
-        <span aria-hidden="true" class="text-5xl font-bold text-blue-300">
+        <span {...transition} aria-hidden="true" class="text-5xl font-bold text-blue-300">
           {product.title[0]}
         </span>
       )}
-    </ViewTransition>
+    </div>
   );
 }
 
-export function ProductCards({ products }: { products: Product[] }) {
+export function ProductCards({
+  products,
+  sharedArt = false,
+}: {
+  products: Product[];
+  sharedArt?: boolean;
+}) {
   return (
     <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {products.map((product) => {
         const href = `/products/${product.id}`;
         return (
-          <li class="rounded-xl border border-slate-200 bg-white shadow-sm">
+          <li
+            id={sharedArt ? `product-card-${product.id}` : undefined}
+            class="scroll-mt-[min(38vh,19rem)] rounded-xl border border-slate-200 bg-white shadow-sm"
+          >
             <a href={href} class="block rounded-xl hover:text-blue-700">
-              <ProductArt product={product} routes={href} />
+              <ProductArt product={product} routes={sharedArt ? href : undefined} />
               <div class="border-t border-slate-100 p-5">
                 <p class="text-sm text-slate-600">{product.category}</p>
                 <h3 class="mt-1 text-lg font-semibold">{product.title}</h3>

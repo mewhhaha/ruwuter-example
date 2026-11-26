@@ -25,8 +25,8 @@ export async function GET({ params, env, signal }: HandlerContext<StoreEnv, { id
   }
 
   return html(
-    <Layout title={product.title} section="/products" expect="#item-hero">
-      <a href="/products" class="font-medium text-blue-700 underline">
+    <Layout title={product.title} section="/products" transition="product">
+      <a href={`/products#product-card-${product.id}`} class="font-medium text-blue-700 underline">
         Back to products
       </a>
       <article id="item-hero" class="my-8 grid items-center gap-8 md:grid-cols-2">
