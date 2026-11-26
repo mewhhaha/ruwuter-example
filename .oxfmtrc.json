@@ -1,0 +1,3 @@
+{
+  "ignorePatterns": ["app/controllers.ts", "app/routes.ts"]
+}

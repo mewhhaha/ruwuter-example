@@ -1,5 +1,7 @@
-onlyBuiltDependencies:
-  - '@tailwindcss/oxide'
-  - esbuild
-  - sharp
-  - workerd
+allowBuilds:
+  "@tailwindcss/oxide": true
+  workerd: true
+
+minimumReleaseAgeExclude:
+  - "@types/node@26.6.11"
+  - cf@1.0.0-rc.6

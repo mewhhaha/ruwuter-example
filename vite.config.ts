@@ -1,82 +1,54 @@
-import { defineConfig } from "vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
-import { generate } from "@mewhhaha/ruwuter/fs-routes";
+// A package import lets Vite bundle Ruwuter's TypeScript plugin when loading this config.
+import { ruwuter } from "#ruwuter-vite";
 import tailwindcss from "@tailwindcss/vite";
-import path from "node:path";
-import { PluginOption } from "vite";
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { defineConfig, type Plugin } from "vite";
 
-export default defineConfig({
-  plugins: [cloudflare(), tailwindcss(), ruwuter()],
-  build: {
-    target: "esnext",
-    rollupOptions: {
-      experimental: {
-        resolveNewUrlToAsset: true,
-      },
-      resolve: {
-        conditionNames: ["import"],
-      },
-      moduleTypes: {
-        ".jpg": "dataurl",
-        ".jpeg": "dataurl",
-        ".png": "dataurl",
-        ".gif": "dataurl",
-        ".svg": "dataurl",
-        ".ico": "dataurl",
-      },
-    },
-  },
-});
-
-/**
- * Combined Vite plugin for @mewhhaha/ruwuter that:
- * - Watches for route file changes and regenerates routes
- * - Fixes import.meta.url references in the build output
- */
-function ruwuter(): PluginOption {
-  const appFolder = "app";
+function publishRuwuterModules(): Plugin {
+  const modules = new Map<string, string>();
 
   return {
-    name: "vite-plugin-ruwuter",
-    async configResolved() {
-      await generate(appFolder);
-    },
-
-    // Development: Generate and watch for route changes
-    configureServer(server) {
-      // Watch for route structure changes and regenerate routes
-      const routesDir = path.resolve(
-        path.join(import.meta.dirname, appFolder, "routes"),
+    name: "publish-ruwuter-modules",
+    sharedDuringBuild: true,
+    apply: "build",
+    generateBundle(_options, bundle) {
+      const entries = Object.values(bundle).filter(
+        (output) =>
+          output.type === "chunk" && /^assets\/ruwuter-.+-[a-f0-9]{8}\.js$/.test(output.fileName),
       );
-      server.watcher.on("all", (event, file) => {
-        // Only react to add/remove events under app/routes
-        if (
-          event !== "add" &&
-          event !== "unlink" &&
-          event !== "addDir" &&
-          event !== "unlinkDir"
-        )
-          return;
+      const pending = entries.map(({ fileName }) => fileName);
 
-        const resolvedFilePath = path.resolve(file);
-        if (!resolvedFilePath.startsWith(routesDir)) return;
-
-        // Ignore edits to the generated file itself
-        if (
-          resolvedFilePath ===
-          path.resolve(path.join(import.meta.dirname, appFolder, "routes.mts"))
-        )
-          return;
-
-        generate(appFolder);
-      });
+      // Publish the browser graph, including shared chunks, without exposing the Worker entry.
+      for (const fileName of pending) {
+        if (modules.has(fileName)) continue;
+        const chunk = bundle[fileName];
+        if (chunk?.type !== "chunk" || !fileName.startsWith("assets/")) {
+          this.error(`Unexpected import in a Ruwuter browser module: ${fileName}`);
+        }
+        modules.set(fileName, chunk.code);
+        pending.push(...chunk.imports, ...chunk.dynamicImports);
+      }
     },
-
-    // Build: Fix import.meta.url references
-    renderChunk(code) {
-      // Replace import.meta.url with a static string
-      // This prevents runtime errors when import.meta.url is undefined
-      return code.replaceAll(/import\.meta\.url/g, '"file://"');
+    buildApp: {
+      order: "post",
+      async handler({ config, environments }) {
+        if (!modules.size) throw new Error("Ruwuter emitted no browser modules.");
+        const directory = resolve(config.root, environments.client.config.build.outDir);
+        await Promise.all(
+          Array.from(modules, async ([fileName, code]) => {
+            const output = resolve(directory, fileName);
+            await mkdir(dirname(output), { recursive: true });
+            await writeFile(output, code);
+          }),
+        );
+        modules.clear();
+      },
     },
   };
 }
+
+export default defineConfig({
+  plugins: [cloudflare(), tailwindcss(), ruwuter({ appFolder: "./app" }), publishRuwuterModules()],
+});

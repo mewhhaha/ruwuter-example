@@ -1,36 +1,69 @@
-import { SuspenseProvider } from "@mewhhaha/ruwuter/components";
-import type { Route as t } from "./+types.document";
-import stylesUrl from "./assets/tailwind.css?url";
-import fixiUrl from "./assets/fixi.js?url&no-inline";
+import type { JSX } from "@mewhhaha/ruwuter";
+import clientRuntime from "@mewhhaha/ruwuter/client.js?url&no-inline";
+import { ViewTransitions } from "@mewhhaha/ruwuter/components";
+import vtRuntime from "@mewhhaha/ruwuter/vt.js?url&no-inline";
+import clsx from "clsx";
 import iconUrl from "./assets/favicon.ico?url";
-import clientUrl from "@mewhhaha/ruwuter/client.js?url&no-inline";
-import resolveUrl from "@mewhhaha/ruwuter/resolve.js?url&no-inline";
+import stylesUrl from "./assets/tailwind.css?url&no-inline";
 
-export default function Document({ children }: t.ComponentProps) {
+const links = [
+  { href: "/products", label: "Products" },
+  { href: "/cart", label: "Cart" },
+  { href: "/account", label: "Account" },
+] as const;
+
+export function Layout({
+  title,
+  section,
+  expect,
+  children,
+}: {
+  title: string;
+  section: (typeof links)[number]["href"];
+  expect?: string;
+  children: JSX.HtmlNode;
+}) {
   return (
     <html lang="en">
       <head>
-        <title>wawaweewa</title>
-        <meta charset="UTF-8"></meta>
-        <link rel="icon" type="image/svg" href={iconUrl}></link>
-        <meta
-          name="viewport"
-          content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content"
-        ></meta>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossorigin=""
-        />
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>{title} · ModernStore</title>
+        <link rel="icon" href={iconUrl} />
         <link rel="stylesheet" href={stylesUrl} />
-        <script type="module" src={fixiUrl}></script>
-        <script type="module" src={clientUrl}></script>
-        <script type="module" src={resolveUrl}></script>
+        <ViewTransitions {...(expect ? { expect } : {})} />
+        <script type="module" blocking="render" src={vtRuntime}></script>
       </head>
-
-      <body>
-        <SuspenseProvider>{children}</SuspenseProvider>
+      <body class="flex min-h-screen flex-col bg-linear-to-br from-slate-50 to-slate-100 text-slate-900">
+        <header class="border-b border-slate-200 bg-white">
+          <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
+            <a href="/" class="text-xl font-bold text-blue-700">
+              ModernStore
+            </a>
+            <nav aria-label="Main" class="flex items-center gap-4 sm:gap-8">
+              {links.map(({ href, label }) => (
+                <a
+                  href={href}
+                  aria-current={section === href ? "page" : undefined}
+                  class={clsx(
+                    "font-medium hover:text-blue-700",
+                    section === href && "text-blue-700",
+                  )}
+                >
+                  {label}
+                </a>
+              ))}
+            </nav>
+          </div>
+        </header>
+        <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">{children}</main>
+        <footer class="mt-12 border-t border-slate-200 px-4 py-8 text-center text-sm text-slate-600">
+          ModernStore ·{" "}
+          <a class="underline" href="/products">
+            Browse products
+          </a>
+        </footer>
+        <script type="module" async src={clientRuntime}></script>
       </body>
     </html>
   );

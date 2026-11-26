@@ -1,12 +1,13 @@
-export default function click(
-  this: { count: number },
-  event: MouseEvent,
-  _signal: AbortSignal,
-) {
-  console.log("click registered");
+import { defineController, on } from "@mewhhaha/ruwuter/browser";
 
-  if (event.target instanceof HTMLElement) {
-    this.count++;
-    event.target.textContent = `Clicked ${this.count}`;
-  }
-}
+export default defineController<{ props: { initial: number }; refs: { count: HTMLSpanElement } }>(
+  ({ root, props, refs, signal }) => {
+    let count = props.initial;
+    on(root).click(
+      () => {
+        refs.count.textContent = String(++count);
+      },
+      { signal },
+    );
+  },
+);

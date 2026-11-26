@@ -1,0 +1,60 @@
+import { html, type HandlerContext } from "@mewhhaha/ruwuter";
+import { Deferred } from "@mewhhaha/ruwuter/components";
+import { Layout } from "../document.tsx";
+import { ProductArt, ProductCards } from "../product-card.tsx";
+import { formatPrice, loadProduct, loadProducts, type StoreEnv } from "../utils/query.ts";
+
+export async function GET({ params, env, signal }: HandlerContext<StoreEnv, { id: string }>) {
+  const id = Number(params.id);
+  const apiUrl = env.FAKE_STORE_API_URL;
+  const product =
+    /^[1-9]\d*$/.test(params.id) && Number.isSafeInteger(id)
+      ? await loadProduct(apiUrl, id, signal)
+      : undefined;
+
+  if (!product) {
+    return html(
+      <Layout title="Product unavailable" section="/products">
+        <h1 class="text-3xl font-bold">Product unavailable</h1>
+        <a class="text-blue-700 underline" href="/products">
+          Back to products
+        </a>
+      </Layout>,
+      { status: 404 },
+    );
+  }
+
+  return html(
+    <Layout title={product.title} section="/products" expect="#item-hero">
+      <a href="/products" class="font-medium text-blue-700 underline">
+        Back to products
+      </a>
+      <article id="item-hero" class="my-8 grid items-center gap-8 md:grid-cols-2">
+        <ProductArt product={product} routes={["/", "/products"]} />
+        <div>
+          <p class="text-slate-600">{product.category}</p>
+          <h1 class="mt-2 text-3xl font-bold">{product.title}</h1>
+          <p class="mt-4 text-xl font-semibold">{formatPrice(product.price)}</p>
+          <p class="mt-4 leading-relaxed text-slate-700">{product.description}</p>
+        </div>
+      </article>
+      <section aria-labelledby="related-title">
+        <h2 class="mb-4 text-2xl font-bold" id="related-title">
+          More products
+        </h2>
+        <Deferred fallback={<p role="status">Loading more products…</p>}>
+          {async () => {
+            const related = (await loadProducts(apiUrl, signal, 4)).filter(
+              (item) => item.id !== id,
+            );
+            return related.length ? (
+              <ProductCards products={related} />
+            ) : (
+              <p>No other products available.</p>
+            );
+          }}
+        </Deferred>
+      </section>
+    </Layout>,
+  );
+}
